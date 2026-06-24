@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Little Moments</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+  :root{
+    --bg:#0a0908;
+    --bg-soft:#120f0d;
+    --surface:rgba(255,246,234,0.045);
+    --surface-strong:rgba(255,246,234,0.075);
+    --border:rgba(255,232,200,0.10);
+    --border-strong:rgba(255,232,200,0.18);
+    --warm-1:#e8a663;
+    --warm-2:#c97b54;
+    --warm-glow:#ffd9a0;
+    --text:#f4ece1;
+    --text-dim:#aea597;
+    --text-faint:#766e62;
+    --serif:'Fraunces', serif;
+    --sans:'Inter', sans-serif;
+    --mono:'JetBrains Mono', monospace;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+    cursor:default;
+  }
+
+  ::selection{background:var(--warm-1);color:#1a1410;}
+
+  a{color:inherit;text-decoration:none;}
+
+  .grain{
+    position:fixed; inset:0; z-index:999; pointer-events:none;
+    opacity:0.05; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .vignette{
+    position:fixed; inset:0; z-index:998; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 40%, transparent 40%, rgba(0,0,0,0.55) 100%);
+  }
+
+  section{position:relative; width:100%;}
+
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:0.72rem;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--warm-1);
+    opacity:0.85;
+    display:inline-block;
+    margin-bottom:18px;
+  }
+
+  .hero{
+    height:100vh;
+    min-height:640px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    background:
+      radial-gradient(circle at 50% 28%, rgba(232,166,99,0.16), transparent 55%),
+      radial-gradient(circle at 80% 85%, rgba(201,123,84,0.10), transparent 50%),
+      var(--bg);
+    overflow:hidden;
+  }
+  #particle-canvas{position:absolute; inset:0; z-index:1;}
+  .hero-content{position:relative; z-index:2; padding:0 24px;}
+  .hero-eyebrow{
+    font-family:var(--mono); font-size:0.7rem; letter-spacing:0.25em;
+    text-transform:uppercase; color:var(--text-dim); opacity:0;
+    margin-bottom:28px;
+  }
+  .hero h1{
+    font-family:var(--serif);
+    font-weight:500;
+    font-size:clamp(3.2rem, 11vw, 8.5rem);
+    line-height:0.98;
+    letter-spacing:-0.01em;
+    background:linear-gradient(180deg, #fff6e8 0%, var(--warm-1) 120%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    opacity:0;
+  }
+  .hero p{
+    font-family:var(--serif);
+    font-style:italic;
+    font-weight:400;
+    font-size:clamp(1rem, 1.8vw, 1.35rem);
+    color:var(--text-dim);
+    margin-top:22px;
+    opacity:0;
+    letter-spacing:0.01em;
+  }
+  .scroll-cue{
+    position:absolute; bottom:42px; left:50%; transform:translateX(-50%);
+    z-index:2; display:flex; flex-direction:column; align-items:center; gap:10px;
+    opacity:0;
+  }
+  .scroll-cue span{font-family:var(--mono); font-size:0.65rem; letter-spacing:0.2em; color:var(--text-faint); text-transform:uppercase;}
+  .scroll-line{width:1px; height:38px; background:linear-gradient(to bottom, var(--warm-1), transparent); position:relative; overflow:hidden;}
+  .scroll-line::after{content:'';position:absolute;top:-100%;left:0;width:100%;height:100%;background:var(--warm-glow);animation:dropline 2.2s ease-in-out infinite;}
+  @keyframes dropline{ 0%{top:-100%} 60%{top:100%} 100%{top:100%} }
+
+  .section-head{
+    max-width:680px; margin:0 auto 80px; text-align:center; padding:0 24px;
+  }
+  .section-head h2{
+    font-family:var(--serif); font-weight:500; font-size:clamp(2.1rem,4.5vw,3.4rem);
+    letter-spacing:-0.01em; line-height:1.08;
+  }
+  .section-head p{
+    font-family:var(--sans); color:var(--text-dim); font-size:1rem; margin-top:14px; line-height:1.6;
+  }
+
+  .timeline-section{padding:160px 24px 140px; background:var(--bg);}
+  .timeline{
+    max-width:920px; margin:0 auto; position:relative;
+  }
+  .timeline::before{
+    content:'';
+    position:absolute; left:50%; top:0; bottom:0; width:1px;
+    background:linear-gradient(to bottom, transparent, var(--border-strong) 8%, var(--border-strong) 92%, transparent);
+    transform:translateX(-50%);
+  }
+  .timeline-thread{
+    position:absolute; left:50%; top:0; width:1px; height:0;
+    background:linear-gradient(to bottom, var(--warm-1), var(--warm-2));
+    transform:translateX(-50%);
+    box-shadow:0 0 12px rgba(232,166,99,0.5);
+  }
+  .t-item{
+    position:relative;
+    width:46%;
+    margin-bottom:90px;
+    opacity:0;
+  }
+  .t-item:nth-child(odd){ margin-left:0; text-align:right; }
+  .t-item:nth-child(even){ margin-left:54%; text-align:left; }
+  .t-node{
+    position:absolute; top:8px; width:11px; height:11px; border-radius:50%;
+    background:var(--bg); border:2px solid var(--warm-1);
+    box-shadow:0 0 0 4px rgba(232,166,99,0.08), 0 0 16px rgba(232,166,99,0.35);
+  }
+  .t-item:nth-child(odd) .t-node{ right:-5.7%; }
+  .t-item:nth-child(even) .t-node{ left:-5.7%; }
+
+  .t-date{
+    font-family:var(--mono); font-size:0.7rem; letter-spacing:0.14em;
+    color:var(--warm-1); text-transform:uppercase; display:block; margin-bottom:14px;
+  }
+  .t-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:22px;
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+    display:inline-block;
+    width:100%;
+    transition:border-color .4s ease, transform .4s ease, background .4s ease;
+  }
+  .t-card:hover{ border-color:var(--border-strong); background:var(--surface-strong); }
+  .t-card h3{ font-family:var(--serif); font-weight:500; font-size:1.25rem; margin-bottom:8px; }
+  .t-card p{ color:var(--text-dim); font-size:0.92rem; line-height:1.55; }
+
+  /* media variants inside timeline cards: video / voice message / plain photo */
+  .t-media{
+    width:100%; height:150px; border-radius:12px; margin-bottom:16px;
+    position:relative; overflow:hidden;
+    background:linear-gradient(135deg, rgba(232,166,99,0.14), rgba(255,255,255,0.03));
+    border:1px solid var(--border);
+  }
+  .t-video-el{ width:100%; height:100%; object-fit:cover; display:block; cursor:pointer; background:#1a1410; }
+  .t-play-btn{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:46px; height:46px; border-radius:50%;
+    background:rgba(10,9,8,0.55); border:1px solid rgba(255,232,200,0.35);
+    color:var(--warm-glow); font-size:0.85rem; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; backdrop-filter:blur(6px); transition:background .3s, transform .3s;
+  }
+  .t-play-btn:hover{ background:rgba(232,166,99,0.4); transform:translate(-50%,-50%) scale(1.08); }
+
+  .t-voice{
+    width:100%; height:64px; border-radius:32px; margin-bottom:16px;
+    display:flex; align-items:center; gap:12px; padding:0 18px;
+    background:linear-gradient(135deg, rgba(232,166,99,0.14), rgba(255,255,255,0.03));
+    border:1px solid var(--border);
+  }
+  .t-voice-btn{
+    width:38px; height:38px; border-radius:50%; flex-shrink:0;
+    background:var(--warm-1); color:#1a1410; border:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; font-size:0.8rem;
+    transition:background .3s, transform .2s;
+  }
+  .t-voice-btn:hover{ background:var(--warm-glow); }
+  .t-voice-btn:active{ transform:scale(0.92); }
+  .t-voice-wave{ flex:1; display:flex; align-items:center; gap:3px; height:24px; }
+  .t-voice-wave span{
+    width:3px; border-radius:2px; background:var(--text-faint);
+    height:8px; display:block; transition:background .3s;
+  }
+  .t-voice.playing .t-voice-wave span{
+    background:var(--warm-1);
+    animation:wavebounce 0.9s ease-in-out infinite;
+  }
+  .t-voice-wave span:nth-child(2n){ animation-delay:0.1s; }
+  .t-voice-wave span:nth-child(3n){ animation-delay:0.2s; }
+  .t-voice-wave span:nth-child(5n){ animation-delay:0.3s; }
+  @keyframes wavebounce{ 0%,100%{ height:7px; } 50%{ height:22px; } }
+  .t-voice-time{ font-family:var(--mono); font-size:0.66rem; color:var(--text-faint); flex-shrink:0; }
+
+  .t-photo{
+    width:100%; height:150px; border-radius:12px; margin-bottom:16px;
+    object-fit:cover; display:block; border:1px solid var(--border); background:#1a1410;
+  }
+
+  @media (max-width:760px){
+    .timeline::before{ left:18px; }
+    .timeline-thread{ left:18px; }
+    .t-item, .t-item:nth-child(odd), .t-item:nth-child(even){
+      width:100%; margin-left:46px; text-align:left;
+    }
+    .t-item:nth-child(odd) .t-node, .t-item:nth-child(even) .t-node{ left:-34px; right:auto; }
+  }
+
+  .gallery-section{ padding:140px 24px 160px; background:var(--bg-soft); }
+  .wall{
+    max-width:1100px; margin:0 auto;
+    display:grid; grid-template-columns:repeat(3,1fr);
+    gap:50px 36px; place-items:center;
+  }
+  .polaroid{
+    width:100%; max-width:240px;
+    background:#f3ede2;
+    padding:14px 14px 38px;
+    border-radius:3px;
+    box-shadow:0 18px 40px rgba(0,0,0,0.45), 0 2px 0 rgba(255,255,255,0.06) inset;
+    cursor:pointer;
+    position:relative;
+    transition:transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s ease;
+  }
+  .polaroid img{ width:100%; display:block; aspect-ratio:4/5; object-fit:cover; background:#1a1410; border-radius:1px; }
+  .polaroid figcaption{
+    font-family:var(--serif); font-style:italic; font-size:0.82rem;
+    color:#3a342c; text-align:center; margin-top:12px; line-height:1.3;
+  }
+  .polaroid:hover{ box-shadow:0 26px 55px rgba(0,0,0,0.55); }
+
+  .modal-overlay{
+    position:fixed; inset:0; z-index:1000; background:rgba(8,6,5,0.86);
+    backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center;
+    opacity:0; visibility:hidden; padding:24px;
+  }
+  .modal-overlay.open{ visibility:visible; }
+  .modal-box{
+    max-width:560px; width:100%; background:var(--surface-strong);
+    border:1px solid var(--border-strong); border-radius:20px; padding:28px;
+    backdrop-filter:blur(24px); transform:scale(0.92) translateY(20px); opacity:0;
+  }
+  .modal-box img{ width:100%; border-radius:12px; aspect-ratio:4/5; object-fit:cover; margin-bottom:20px; }
+  .modal-box p{ font-family:var(--serif); font-style:italic; font-size:1.15rem; color:var(--text); line-height:1.5; }
+  .modal-close{
+    position:absolute; top:18px; right:22px; z-index:1001; cursor:pointer;
+    font-family:var(--mono); font-size:0.75rem; letter-spacing:0.1em; color:var(--text-dim);
+    border:1px solid var(--border); border-radius:30px; padding:8px 16px;
+    transition:color .3s, border-color .3s;
+  }
+  .modal-close:hover{ color:var(--warm-1); border-color:var(--warm-1); }
+
+  @media (max-width:760px){ .wall{ grid-template-columns:repeat(2,1fr); gap:32px 20px; } }
+  @media (max-width:460px){ .wall{ grid-template-columns:1fr; max-width:280px; } }
+
+  .geo-section{ padding:160px 24px; background:var(--bg); text-align:center; }
+  .geo-flags{
+    display:flex; flex-direction:column; align-items:center; gap:6px; margin-bottom:14px;
+  }
+  .flag-row{
+    display:flex; align-items:center; gap:16px;
+    font-family:var(--serif); font-size:clamp(1.4rem,3vw,2rem); font-weight:500;
+  }
+  .flag-row span.flag{ font-size:1.4em; }
+  .geo-divider{ font-family:var(--mono); color:var(--warm-1); font-size:1.1rem; opacity:.8; }
+
+  .geo-stats{
+    display:flex; justify-content:center; gap:64px; margin:48px 0 70px; flex-wrap:wrap;
+  }
+  .geo-stat{ text-align:center; }
+  .geo-stat .num{ font-family:var(--serif); font-size:2.4rem; color:var(--warm-1); display:block; }
+  .geo-stat .label{ font-family:var(--mono); font-size:0.68rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-faint); margin-top:6px; }
+
+  .fact-grid{
+    max-width:980px; margin:0 auto; display:grid; grid-template-columns:repeat(4,1fr); gap:20px;
+  }
+  .fact-card{
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    padding:30px 20px; text-align:left;
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    opacity:0; transform:translateY(30px);
+    transition:border-color .4s, background .4s, transform .4s;
+  }
+  .fact-card:hover{ border-color:var(--border-strong); background:var(--surface-strong); transform:translateY(-6px); }
+  .fact-card .ic{ font-size:1.6rem; margin-bottom:16px; display:block; }
+  .fact-card h4{ font-family:var(--serif); font-size:1.1rem; margin-bottom:8px; }
+  .fact-card p{ font-size:0.85rem; color:var(--text-dim); line-height:1.5; }
+
+  @media (max-width:880px){ .fact-grid{ grid-template-columns:repeat(2,1fr); } .geo-stats{ gap:40px; } }
+  @media (max-width:480px){ .fact-grid{ grid-template-columns:1fr; } .flag-row{ flex-direction:row; } }
+
+  .final-section{
+    height:100vh; min-height:560px; position:relative; background:#070605;
+    display:flex; align-items:center; justify-content:center; text-align:center; overflow:hidden;
+  }
+  #stars-canvas{ position:absolute; inset:0; z-index:1; }
+  .final-text{ position:relative; z-index:2; padding:0 24px; }
+  .final-text p{
+    font-family:var(--serif); font-weight:300; font-style:italic;
+    font-size:clamp(1.3rem,3.4vw,2.1rem); line-height:1.55; color:var(--text);
+    opacity:0;
+  }
+  .final-text p.accent{ color:var(--warm-1); }
+  .final-mark{
+    margin-top:50px; font-family:var(--mono); font-size:0.68rem; letter-spacing:0.2em;
+    color:var(--text-faint); text-transform:uppercase; opacity:0;
+  }
+
+  @media (max-width:600px){
+    .timeline-section, .gallery-section, .geo-section{ padding-left:18px; padding-right:18px; }
+    .section-head{ margin-bottom:56px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+<div class="vignette"></div>
+
+<section class="hero">
+  <canvas id="particle-canvas"></canvas>
+  <div class="hero-content">
+    <span class="hero-eyebrow">a small archive, kept on purpose </span>
+    <h1>Little Moments</h1>
+    <p>Because small things make friendship closer.</p>
+  </div>
+  <div class="scroll-cue">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<section class="timeline-section">
+  <div class="section-head">
+    <span class="eyebrow">How it started</span>
+    <h2>A few things worth remembering</h2>
+    <p>Not the big events — just the ordinary minutes that quietly added up.</p>
+  </div>
+
+  <div class="timeline">
+    <div class="timeline-thread" id="thread"></div>
+
+    <!-- ITEM 1: real video. Replace the src below with your own video file path. -->
+    <div class="t-item">
+      <div class="t-node"></div>
+      <span class="t-date"> 1</span>
+      <div class="t-card">
+        <div class="t-media t-video">
+          <video class="t-video-el" preload="metadata" playsinline>
+            <source src="cat.mp4" type="video/mp4">
+          </video>
+          <button class="t-play-btn" aria-label="Play video">▶</button>
+        </div>
+        <h3>The cat introduction</h3>
+        <p>3  cuts cats like her </p>
+      </div>
+    </div>
+
+    <!-- ITEM 2: voice-message style. The file is a video, but only its audio plays — the video frame is never shown. Replace the src with your file. -->
+    <div class="t-item">
+      <div class="t-node"></div>
+      <span class="t-date"> 2</span>
+      <div class="t-card">
+        <div class="t-voice">
+          <button class="t-voice-btn" aria-label="Play voice message">▶</button>
+          <div class="t-voice-wave">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+          </div>
+          <span class="t-voice-time">0:00</span>
+          <video class="t-voice-audio" preload="metadata" style="display:none;">
+            <source src="WhatsApp Video 2026-06-24 at 11.19.27 PM.mp4" type="video/mp4">
+          </video>
+        </div>
+        <h3>Random voice </h3>
+        <p>try to speak english </p>
+      </div>
+    </div>
+
+    <!-- ITEMS 3–6: normal photos. Replace each src with your own image file. -->
+    <div class="t-item">
+      <div class="t-node"></div>
+      <span class="t-date"> 3</span>
+      <div class="t-card">
+        <img class="t-photo" src="1.jpeg" alt="">
+        <h3>hair color</h3>
+        <p>she has a very cool hair color </p>
+      </div>
+    </div>
+
+    <div class="t-item">
+      <div class="t-node"></div>
+      <span class="t-date"> 4</span>
+      <div class="t-card">
+        <img class="t-photo" src="4.jpeg" alt="">
+        <h3>Random photo in work </h3>
+        <p>i think she was very tired but she is doing something good </p>
+      </div>
+    </div>
+
+    <div class="t-item">
+      <div class="t-node"></div>
+      <span class="t-date"> 5</span>
+      <div class="t-card">
+        <img class="t-photo" src="5.jpeg" alt="">
+        <h3>mini amnyama</h3>
+        <p>i dont know what this is , but it is good , she has a sense of art</p>
+      </div>
+    </div>
+
+    <div class="t-item">
+      <div class="t-node"></div>
+      <span class="t-date"> 6</span>
+      <div class="t-card">
+        <img class="t-photo" src="7.jpeg" alt="">
+        <h3>children </h3>
+        <p>she can make children happy,she has a good heart</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="gallery-section">
+  <div class="section-head">
+    <span class="eyebrow">A wall, not a feed</span>
+    <h2>Photos worth pinning up</h2>
+    <p>Tap any photo for the story behind it.</p>
+  </div>
+
+  <div class="wall" id="wall">
+    <figure class="polaroid" data-note="This was the day you dyed your hair." data-img="https://picsum.photos/seed/lm1/500/620">
+      <img src="6.jpeg" alt="placeholder photo">
+      <figcaption>children</figcaption>
+    </figure>
+    <figure class="polaroid" data-note="The famous cat owner, photographed mid-caption." data-img="https://picsum.photos/seed/lm2/500/620">
+      <img src="WhatsApp Image 2026-06-24 at 11.19.28 PM.jpeg" alt="placeholder photo">
+      <figcaption>nice one</figcaption>
+    </figure>
+    <figure class="polaroid" data-note="The person who replies eventually." data-img="https://picsum.photos/seed/lm3/500/620">
+      <img src="2.jpeg" alt="placeholder photo">
+      <figcaption>random</figcaption>
+    </figure>
+  </div>
+</section>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal-close" id="modal-close">close ✕</div>
+  <div class="modal-box" id="modal-box">
+    <img id="modal-img" src="" alt="memory photo">
+    <p id="modal-note"></p>
+  </div>
+</div>
+
+<section class="geo-section">
+  <span class="eyebrow">Two places, one thread</span>
+  <div class="geo-flags">
+    <div class="flag-row"><span class="flag">🇪🇬</span><span>Egypt</span></div>
+    <div class="geo-divider">↕</div>
+    <div class="flag-row"><span class="flag">🇷🇺</span><span>Russia</span></div>
+  </div>
+
+  <div class="geo-stats">
+    <div class="geo-stat"><span class="num">~3,800 km</span><span class="label">distance, give or take</span></div>
+    <div class="geo-stat"><span class="num">+4 hr</span><span class="label">time difference</span></div>
+    <div class="geo-stat"><span class="num">2</span><span class="label">very different winters</span></div>
+  </div>
+
+  <div class="fact-grid">
+    <div class="fact-card"><span class="ic">🐾</span><h4>Cat Lover</h4><p>Every conversation has, at some point, been interrupted by a cat update. No regrets.</p></div>
+    <div class="fact-card"><span class="ic">⚽</span><h4>Football</h4><p>Different leagues, same Sunday energy, and the occasional friendly trash talk.</p></div>
+    <div class="fact-card"><span class="ic">💬</span><h4>Random Conversations</h4><p>The best ones started with nothing in particular and somehow lasted an hour.</p></div>
+    <div class="fact-card"><span class="ic">🌍</span><h4>Different Cultures</h4><p>Two very different upbringings, compared honestly, and somehow always interesting.</p></div>
+  </div>
+</section>
+
+<section class="final-section">
+  <canvas id="stars-canvas"></canvas>
+  <div class="final-text">
+    <p>Some moments are small.</p>
+    <p>That's why they're easy to forget.</p>
+    <p class="accent">And sometimes worth keeping.</p>
+    <div class="final-mark">— thank you vita —</div>
+  </div>
+</section>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+(function(){
+  const canvas = document.getElementById('particle-canvas');
+  const ctx = canvas.getContext('2d');
+  let w, h, particles;
+
+  function resize(){
+    w = canvas.width = canvas.offsetWidth;
+    h = canvas.height = canvas.offsetHeight;
+  }
+  function init(){
+    resize();
+    const count = window.innerWidth < 700 ? 35 : 70;
+    particles = Array.from({length: count}, () => ({
+      x: Math.random()*w,
+      y: Math.random()*h,
+      r: Math.random()*1.8 + 0.4,
+      vy: -(Math.random()*0.35 + 0.08),
+      vx: (Math.random()-0.5)*0.15,
+      a: Math.random()*0.5 + 0.15
+    }));
+  }
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    particles.forEach(p=>{
+      p.y += p.vy; p.x += p.vx;
+      if(p.y < -10){ p.y = h+10; p.x = Math.random()*w; }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(232,166,99,${p.a})`;
+      ctx.shadowColor = 'rgba(255,217,160,0.8)';
+      ctx.shadowBlur = 6;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', init);
+  init();
+  draw();
+})();
+
+(function(){
+  const canvas = document.getElementById('stars-canvas');
+  const ctx = canvas.getContext('2d');
+  let w,h,stars;
+  function resize(){ w = canvas.width = canvas.offsetWidth; h = canvas.height = canvas.offsetHeight; }
+  function init(){
+    resize();
+    const count = window.innerWidth < 700 ? 60 : 130;
+    stars = Array.from({length:count}, ()=>({
+      x:Math.random()*w, y:Math.random()*h, r:Math.random()*1.2+0.3,
+      tw: Math.random()*0.02+0.005, phase: Math.random()*Math.PI*2
+    }));
+  }
+  function draw(t){
+    ctx.clearRect(0,0,w,h);
+    stars.forEach(s=>{
+      const alpha = 0.35 + Math.sin(t*s.tw + s.phase)*0.35;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(244,236,225,${Math.max(alpha,0.05)})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', init);
+  init(); draw(0);
+})();
+
+gsap.timeline({delay:0.2})
+  .to('.hero-eyebrow', {opacity:1, y:0, duration:0.9, ease:'power2.out'})
+  .to('.hero h1', {opacity:1, duration:1.3, ease:'power3.out'}, '-=0.5')
+  .to('.hero p', {opacity:1, duration:1, ease:'power2.out'}, '-=0.6')
+  .to('.scroll-cue', {opacity:1, duration:0.8}, '-=0.3');
+
+gsap.set('.hero-eyebrow', {y:10});
+
+gsap.utils.toArray('.t-item').forEach((item, i)=>{
+  gsap.to(item, {
+    opacity:1, y:0, duration:0.9, ease:'power3.out',
+    scrollTrigger:{ trigger:item, start:'top 85%' }
+  });
+});
+gsap.set('.t-item', {y:40});
+
+gsap.to('#thread', {
+  height:'100%', ease:'none',
+  scrollTrigger:{
+    trigger:'.timeline', start:'top 70%', end:'bottom 70%', scrub:0.6
+  }
+});
+
+/* ===== TIMELINE VIDEO ITEM (item 1): plays and shows the video itself ===== */
+document.querySelectorAll('.t-video').forEach(box=>{
+  const vid = box.querySelector('.t-video-el');
+  const btn = box.querySelector('.t-play-btn');
+
+  function toggle(){
+    if(vid.paused){
+      vid.play();
+      btn.textContent = '❙❙';
+    } else {
+      vid.pause();
+      btn.textContent = '▶';
+    }
+  }
+  btn.addEventListener('click', (e)=>{ e.stopPropagation(); toggle(); });
+  vid.addEventListener('click', toggle);
+  vid.addEventListener('ended', ()=>{ btn.textContent = '▶'; });
+});
+
+/* ===== TIMELINE VOICE-MESSAGE ITEM (item 2) =====
+   Source file is a video, but it is never shown — only its audio track
+   is played, styled to look like a voice message bubble. */
+document.querySelectorAll('.t-voice').forEach(box=>{
+  const media = box.querySelector('.t-voice-audio');
+  const btn = box.querySelector('.t-voice-btn');
+  const timeLabel = box.querySelector('.t-voice-time');
+
+  function fmt(s){
+    s = Math.floor(s || 0);
+    const m = Math.floor(s/60);
+    const sec = String(s%60).padStart(2,'0');
+    return `${m}:${sec}`;
+  }
+
+  btn.addEventListener('click', ()=>{
+    if(media.paused){
+      media.play();
+      btn.textContent = '❙❙';
+      box.classList.add('playing');
+    } else {
+      media.pause();
+      btn.textContent = '▶';
+      box.classList.remove('playing');
+    }
+  });
+  media.addEventListener('timeupdate', ()=>{ timeLabel.textContent = fmt(media.currentTime); });
+  media.addEventListener('loadedmetadata', ()=>{ timeLabel.textContent = fmt(media.duration); });
+  media.addEventListener('ended', ()=>{
+    btn.textContent = '▶';
+    box.classList.remove('playing');
+    timeLabel.textContent = fmt(media.duration);
+  });
+});
+
+document.querySelectorAll('.polaroid').forEach(p=>{
+  const rot = (Math.random()*10-5).toFixed(2);
+  p.style.transform = `rotate(${rot}deg)`;
+  p.dataset.rot = rot;
+
+  gsap.from(p, {
+    opacity:0, y:50, rotate:0, duration:0.8, ease:'power3.out',
+    scrollTrigger:{ trigger:p, start:'top 92%' },
+    onComplete:()=>{ p.style.transform = `rotate(${rot}deg)`; }
+  });
+
+  p.addEventListener('mouseenter', ()=>{
+    gsap.to(p, {rotate:0, scale:1.06, y:-8, duration:0.4, ease:'power2.out'});
+  });
+  p.addEventListener('mouseleave', ()=>{
+    gsap.to(p, {rotate:rot, scale:1, y:0, duration:0.45, ease:'power2.out'});
+  });
+
+  p.addEventListener('click', ()=> openModal(p.dataset.img, p.dataset.note));
+});
+
+const modal = document.getElementById('modal');
+const modalBox = document.getElementById('modal-box');
+const modalImg = document.getElementById('modal-img');
+const modalNote = document.getElementById('modal-note');
+
+function openModal(img, note){
+  modalImg.src = img;
+  modalNote.textContent = note;
+  modal.classList.add('open');
+  gsap.to(modal, {opacity:1, duration:0.35});
+  gsap.to(modalBox, {opacity:1, scale:1, y:0, duration:0.45, ease:'power3.out', delay:0.05});
+}
+function closeModal(){
+  gsap.to(modalBox, {opacity:0, scale:0.92, y:20, duration:0.3, ease:'power2.in'});
+  gsap.to(modal, {opacity:0, duration:0.3, onComplete:()=>{ modal.classList.remove('open'); }});
+}
+document.getElementById('modal-close').addEventListener('click', closeModal);
+modal.addEventListener('click', (e)=>{ if(e.target === modal) closeModal(); });
+document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeModal(); });
+
+gsap.utils.toArray('.fact-card').forEach((card, i)=>{
+  gsap.to(card, {
+    opacity:1, y:0, duration:0.7, delay:i*0.08, ease:'power3.out',
+    scrollTrigger:{ trigger:'.fact-grid', start:'top 82%' }
+  });
+});
+
+gsap.from('.geo-flags, .geo-stats', {
+  opacity:0, y:24, duration:0.9, ease:'power2.out',
+  scrollTrigger:{ trigger:'.geo-section', start:'top 75%' }
+});
+
+gsap.timeline({
+  scrollTrigger:{ trigger:'.final-section', start:'top 60%' }
+})
+.to('.final-text p', {opacity:1, duration:1, stagger:0.5, ease:'power2.out'})
+.to('.final-mark', {opacity:1, duration:1, ease:'power2.out'}, '-=0.2');
+</script>
+</body>
+</html>
